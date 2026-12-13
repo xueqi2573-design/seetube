@@ -176,13 +176,9 @@
     </footer>
 
     <script>
-        // ============================================
-        // KONFIGURASI BACKEND RAILWAY
-        // ============================================
         const API_URL = "https://seetube-backend-production-13d1a5b8.up.railway.app/api/videos";
         const BASE_URL = "https://seetube-backend-production-13d1a5b8.up.railway.app";
 
-        // Mock data sebagai fallback
         const mockData = [
             {
                 id: "1",
@@ -218,7 +214,6 @@
             const grid = document.getElementById('videoGrid');
             let videos = mockData;
 
-            // Coba ambil dari backend Railway
             try {
                 const res = await fetch(API_URL);
                 if (res.ok) {
@@ -247,28 +242,50 @@
             });
         }
 
-       // ↓↓↓ GANTI DARI SINI ↓↓↓
+        const videoPlayerEl = document.getElementById('videoPlayer');
+        const playerErrorEl = document.getElementById('playerErrorMsg');
+
+        videoPlayerEl.addEventListener('error', () => {
+            const err = videoPlayerEl.error;
+            const codeMap = {
+                1: "Pemutaran dibatalkan oleh pengguna.",
+                2: "Terjadi gangguan jaringan saat mengambil stream video.",
+                3: "Stream video rusak atau gagal di-decode oleh browser.",
+                4: "Format video atau MIME type tidak didukung browser (pastikan file di Telegram adalah MP4 H.264 + AAC)."
+            };
+            const detail = err ? (codeMap[err.code] || `Kode error: ${err.code}`) : "Gagal memuat video.";
+            playerErrorEl.innerHTML = `⚠️ ${detail} — <a href="${videoPlayerEl.src}" target="_blank" rel="noopener" style="color: #93c5fd;">Buka URL stream</a>`;
+            playerErrorEl.style.display = 'block';
+        });
+
         function playVideo(video) {
             const modal = document.getElementById('videoModal');
-            const player = document.getElementById('videoPlayer');
             const title = document.getElementById('modalTitle');
             const channel = document.getElementById('modalChannel');
-            
-            player.src = BASE_URL + video.streamUrl;
+
+            playerErrorEl.style.display = 'none';
+            playerErrorEl.innerHTML = '';
+
+            const fullStreamUrl = video.streamUrl.startsWith('http')
+                ? video.streamUrl
+                : BASE_URL + video.streamUrl;
+
+            videoPlayerEl.src = fullStreamUrl;
             title.innerText = video.title;
             channel.innerText = video.channel;
             modal.style.display = 'flex';
-            player.play();
+            videoPlayerEl.load();
+            videoPlayerEl.play().catch(() => {});
         }
 
         function closeModal() {
             const modal = document.getElementById('videoModal');
-            const player = document.getElementById('videoPlayer');
-            player.pause();
-            player.src = "";
+            videoPlayerEl.pause();
+            videoPlayerEl.removeAttribute('src');
+            videoPlayerEl.load();
+            playerErrorEl.style.display = 'none';
             modal.style.display = 'none';
         }
-        // ↑↑↑ SAMPAI SINI ↑↑↑
 
         document.getElementById('searchInput').addEventListener('input', (e) => {
             const query = e.target.value.toLowerCase();
